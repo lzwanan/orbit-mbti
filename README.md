@@ -2,7 +2,7 @@
 
 [在线测试](https://lzwanan.github.io/orbit-mbti/) · [人格图鉴](https://lzwanan.github.io/orbit-mbti/#types) · [星座解析](https://lzwanan.github.io/orbit-mbti/#zodiac) · [备用站点](https://orbit-mbti.gallantantelope64.chatgpt.site/)
 
-星序 ORBIT（`orbit-mbti`）提供中文荣格四维人格自测和生日星座解析。使用 React、TypeScript 和 Vite 开发，构建后可部署到静态托管服务。
+星序 ORBIT（`orbit-mbti`）提供中文荣格四维人格自测、生日星座解析与综合人格报告。使用 React、TypeScript 和 Vite 开发，构建后可部署到静态托管服务。
 
 ![用代码绘制的星序星球](public/saturn.webp)
 
@@ -12,7 +12,8 @@
 - 五点双极选择。支持键盘数字 1–5、方向键回看、答题卡跳转、自动保存、暂停和恢复。
 - 四维分数、同分对照、16 型人格图鉴与生活建议。高级报告单列情境题结果。可下载 PNG 海报与文本。
 - 输入生日月日或选择星盘符号，浏览十二星座、火土风水四元素、相处提示和临界日说明。
-- 仅在浏览器 localStorage 中存储每档当前进度与最近 20 份答卷。支持逐条删除。生日仅在本次页面内使用，无需账号，无分析脚本。
+- 在结果页选择「结合星座分析」，按生日或直接选择太阳星座。也可以从[测试记录](https://lzwanan.github.io/orbit-mbti/#history)打开旧答卷。综合报告可以逐题核对依据，包含决策与关系场景、例外和一周练习，可下载为文本。
+- 仅在浏览器 localStorage 中存储每档当前进度与最近 20 份答卷。生成综合报告时在对应答卷保存星座编号，支持更换、移除和逐条删除记录。生日仅在本次页面内使用，无需账号，无分析脚本。
 - 原生 SVG 与程序化星球插图，跟随系统减少动态效果设置，无外部字体或图片请求。
 
 ## 本地启动
@@ -24,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-`npm test` 运行分数和日期单元测试。开发服务器启动后，在已安装 Chrome 的环境执行 `npm run test:browser` 跑通从 32 题到 144 题的浏览器流程。可用 `ORBIT_URL` 指定其他测试地址。截图与测试海报写入本地忽略目录 `.qa`。
+`npm test` 验证计分、日期和综合报告（覆盖 3 档 × 16 型 × 12 星座）。开发服务器启动后，在已安装 Chrome 的环境执行 `npm run test:browser` 跑通从 32 题到 144 题的浏览器流程。可用 `ORBIT_URL` 指定其他测试地址。截图、综合报告与测试海报写入本地忽略目录 `.qa`。
 
 `npm run art` 可重新渲染星球素材。修改生成脚本后再运行即可。
 

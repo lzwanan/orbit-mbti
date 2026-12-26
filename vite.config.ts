@@ -15,6 +15,11 @@ const files = [
   'public/saturn.webp',
   'scripts/illustrate.mjs',
   'src/main.tsx',
+  'src/Combined.tsx',
+  'src/combined.css',
+  'src/insight.ts',
+  'src/lenses.ts',
+  'tests/insight.test.mjs',
   'src/questions.ts',
   'src/style.css',
   'src/Art.tsx',
@@ -28,7 +33,9 @@ const files = [
   '.github/workflows/pages.yml',
 ]
 function archive() {
-  return zipSync(Object.fromEntries(files.map((file) => ['orbit-mbti/' + file, readFileSync(file)])), { level: 6 })
+  return zipSync(Object.fromEntries(files.map((file) => ['orbit-mbti/' + file, readFileSync(file)])), {
+    level: 6,
+  })
 }
 export default defineConfig({
   base: './',

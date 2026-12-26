@@ -12,7 +12,6 @@ import {
   Check,
   Pause,
   Trash2,
-  ChevronDown,
   Download,
   RotateCcw,
   LockKeyhole,
@@ -23,9 +22,10 @@ import {
 } from 'lucide-react'
 import { Stars, Planet, Form, Wheel, Seal } from './Art'
 import { axes, levels, score } from './questions'
-import { types, days, zodiac, elements, signIndex } from './library'
+import { types, zodiac, elements } from './library'
 import { savePoster } from './poster'
 import './style.css'
+import { Birthday, Combined, Pairing, PickSign, saveText } from './Combined'
 
 const sourceURL = import.meta.env.VITE_REPO_URL || './orbit-source.zip'
 const pages = [
@@ -34,7 +34,7 @@ const pages = [
   ['zodiac', '星座解析'],
 ]
 const key = 'orbit-test-v1'
-type Session = { level: number; answers: number[]; index: number; time: number }
+type Session = { level: number; answers: number[]; index: number; time: number; sign?: number }
 type Data = { drafts: Record<number, Session>; history: Session[] }
 function valid(s: Session) {
   const n = levels[s?.level]?.items.length
@@ -58,7 +58,13 @@ function read(): Data {
       drafts: Object.fromEntries(
         Object.entries(d.drafts || {}).filter(([k, v]) => valid(v) && String(v.level) === k),
       ),
-      history: (d.history || []).filter((s) => valid(s) && s.answers.length === levels[s.level].items.length),
+      history: (d.history || [])
+        .filter((s) => valid(s) && s.answers.length === levels[s.level].items.length)
+        .map((s) =>
+          s.sign === undefined || (Number.isInteger(s.sign) && !!zodiac[s.sign])
+            ? s
+            : { ...s, sign: undefined },
+        ),
     }
   } catch {
     return { drafts: {}, history: [] }
@@ -215,7 +221,10 @@ function About() {
         每题按方向计 1–5 分，反向题用 6 减去选择值。各维分别计算均值，换算为 0–100 的位置。50 为中点，记作
         X。百分比仅表示本次回答的相对倾向，不代表能力或准确率。
       </p>
-      <p>最近 20 份答卷与进度仅保存在此浏览器，可在测试记录里删除。生日不保存，星座只作娱乐参考。</p>
+      <p>
+        最近 20
+        份答卷与进度仅保存在此浏览器，可在测试记录里删除。生成综合报告时仅在该条记录中保存星座，生日不会保存。星座仅作娱乐参考，不参与计分。
+      </p>
     </div>
   )
 }
@@ -324,47 +333,15 @@ function Home({ data, begin, about }: { data: Data; begin: (l: number) => void; 
     </>
   )
 }
-function Birthday({ submit }: { submit: (i: number) => void }) {
-  const [month, m] = useState(0),
-    [day, d] = useState(0)
-  const select = (value: number, n: number, label: string, update: (v: number) => void) => (
-    <div className="select">
-      <select
-        aria-label={'出生' + label}
-        value={value || ''}
-        required
-        onChange={(e) => update(+e.target.value)}
-      >
-        <option disabled value="">
-          {label === '月' ? '月份' : '日期'}
-        </option>
-        {Array.from({ length: n }, (_, i) => (
-          <option key={i} value={i + 1}>
-            {i + 1} {label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown />
-    </div>
-  )
-  return (
-    <form
-      className="birthday"
-      onSubmit={(e) => {
-        e.preventDefault()
-        submit(signIndex(month, day))
-      }}
-    >
-      {select(month, 12, '月', (v) => {
-        m(v)
-        if (day > days[v - 1]) d(0)
-      })}
-      {select(day, days[month - 1] || 31, '日', d)}
-      <button className="btn soft">查看星座</button>
-    </form>
-  )
-}
-function Zodiac({ id }: { id: string }) {
+function Zodiac({
+  id,
+  latest,
+  combine,
+}: {
+  id: string
+  latest?: Session
+  combine: (s: Session, i: number) => void
+}) {
   const selected = zodiac[Number(id)]?.index ?? -1
   const sign = zodiac[selected],
     elem = sign && elements[sign.element]
@@ -427,6 +404,17 @@ function Zodiac({ id }: { id: string }) {
               <p>{elem[3]}</p>
             </article>
           </div>
+          {latest && (
+            <div className="z-combine">
+              <p>
+                最近一次测试 · {score(latest.level, latest.answers).mask}　{latest.answers.length} 题
+              </p>
+              <button className="btn soft" onClick={() => combine(latest, selected)}>
+                结合{sign.name}生成综合报告
+              </button>
+              <p className="fine">将更新这份本机记录的星座，不保存生日。</p>
+            </div>
+          )}
         </section>
       )}
       <div className="section-title">
@@ -685,16 +673,9 @@ function download(session: Session) {
     ...(types[mask] || ['X 表示该维度两侧持平。']),
     '独立自测，仅供参考。',
   ]
-  const url = URL.createObjectURL(
-    new Blob(['\ufeff' + content.join('\n\n')], { type: 'text/plain;charset=utf-8' }),
-  )
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'ORBIT-' + mask + '.txt'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 5000)
+  saveText(content.join('\n\n'), 'ORBIT-' + mask)
 }
-function Report({ s, extend }: { s: Session; extend: () => void }) {
+function Report({ s, extend, pickSign }: { s: Session; extend: () => void; pickSign: () => void }) {
   const { stats, mask } = score(s.level, s.answers)
   const [compare, pick] = useState('')
   const [error, setError] = useState(false)
@@ -709,6 +690,7 @@ function Report({ s, extend }: { s: Session; extend: () => void }) {
         <h1>{mask}</h1>
         <h2>{types[mask]?.[0] || '有些偏好还不明显'}</h2>
       </section>
+      <Pairing time={s.time} sign={s.sign} pick={pickSign} />
       <h2 className="section-title">四维偏好</h2>
       <div className="panel metrics">
         {stats.map(({ percent, tie, index }, i) => {
@@ -815,7 +797,12 @@ function App() {
   const close = () => show(null)
   const draft = data.drafts[Number(id)]
   const report = data.history.find((s) => s.time === Number(id))
-  const page = (path === 'quiz' && !draft) || (path === 'report' && !report) ? 'home' : path
+  const page =
+    (path === 'quiz' && !draft) || (['report', 'insight'].includes(path) && !report)
+      ? 'home'
+      : path === 'insight' && report?.sign === undefined
+        ? 'report'
+        : path
   useEffect(() => {
     function change() {
       close()
@@ -836,6 +823,23 @@ function App() {
     } catch {
       setPersist(false)
     }
+  }
+  function combine(s: Session, sign?: number) {
+    const entry = { ...s }
+    if (sign === undefined) delete entry.sign
+    else entry.sign = sign
+    write({ ...data, history: data.history.map((item) => (item.time === s.time ? entry : item)) })
+    close()
+    go((sign === undefined ? 'report/' : 'insight/') + s.time)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  function pickSign() {
+    if (!report) return
+    show(
+      <Modal title="选择你的太阳星座" close={close}>
+        <PickSign initial={report.sign} submit={(i) => combine(report, i)} />
+      </Modal>,
+    )
   }
   function save(s: Session) {
     write({ ...data, drafts: { ...data.drafts, [s.level]: s } })
@@ -922,16 +926,24 @@ function App() {
         {page === 'quiz' ? (
           <Quiz session={draft} save={save} finish={finish} persistent={persist} />
         ) : page === 'report' ? (
-          <Report s={report!} extend={() => begin(report!.level + 1, report)} />
+          <Report s={report!} extend={() => begin(report!.level + 1, report)} pickSign={pickSign} />
+        ) : page === 'insight' ? (
+          <Combined
+            key={report!.sign}
+            s={report!}
+            sign={report!.sign!}
+            pick={pickSign}
+            clear={() => combine(report!)}
+          />
         ) : page === 'zodiac' ? (
-          <Zodiac id={id} />
+          <Zodiac id={id} latest={data.history[0]} combine={combine} />
         ) : page === 'types' ? (
           <Library />
         ) : page === 'history' ? (
           <div className="wrap narrow inner">
             <Eyebrow>MY RECORDS</Eyebrow>
             <h1>测试记录</h1>
-            <p>仅保存在当前浏览器，最多保留 20 份报告。</p>
+            <p>仅保存在当前浏览器，最多保留 20 份报告。打开任一已完成的测试即可结合星座分析。</p>
             {!records.length ? (
               <div className="empty panel">
                 <History size={40} />
@@ -945,11 +957,20 @@ function App() {
                 const active = data.drafts[s.level] === s
                 return (
                   <div className="row record panel" key={s.time}>
-                    <a href={active ? '#quiz/' + s.level : '#report/' + s.time}>
+                    <a
+                      href={
+                        active
+                          ? '#quiz/' + s.level
+                          : (s.sign === undefined ? '#report/' : '#insight/') + s.time
+                      }
+                    >
                       <b>
                         {active
                           ? '继续答题 · ' + s.answers.length + '/' + levels[s.level].items.length
-                          : score(s.level, s.answers).mask + ' · 查看报告'}
+                          : score(s.level, s.answers).mask +
+                            (s.sign === undefined
+                              ? ' · 查看报告'
+                              : ' × ' + zodiac[s.sign].name + ' · 综合报告')}
                       </b>
                       <small>
                         {levels[s.level].name}　{new Date(s.time).toLocaleString('zh-CN')}
