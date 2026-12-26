@@ -4,6 +4,7 @@ import { days, zodiac, signIndex } from './library'
 import { axes } from './questions'
 import { analyse, caveat, insightText } from './insight'
 import { Wheel } from './Art'
+import { Preferences, ReportGuide, TypeReading } from './Reading'
 import './combined.css'
 
 export function Birthday({ submit, combined = false }: { submit: (i: number) => void; combined?: boolean }) {
@@ -184,47 +185,52 @@ export function Combined({
           ))}
         </div>
       </section>
+      <ReportGuide combined />
       <p className="fine">{caveat}</p>
       {caution && <p className="warning">{caution}</p>}
-      {chapters.map(({ heading, title, body, note, script, evidence }, i) => (
-        <section key={heading} className="analysis-section">
-          <div className="section-kicker">{heading}</div>
-          <h2>{title}</h2>
-          {i === 0 && <p className="premise">{premise}</p>}
-          <p>{body}</p>
-          {note && <p className="analysis-note">{note}</p>}
-          {script && (
-            <blockquote>
-              <span>可以这样说</span>
-              {script}
-            </blockquote>
-          )}
-          <details open={i === 0 || evidence.length === 1}>
-            <summary>
-              <BookOpen />
-              对照你的回答<span>{evidence.map((e) => '第 ' + e.number + ' 题').join(' · ')}</span>
-              <ChevronDown />
-            </summary>
-            {evidence.map((e) => (
-              <div className="fact" key={e.id}>
-                <span>第 {e.number} 题</span>
-                <p>{e.text}</p>
-              </div>
-            ))}
-          </details>
-          {i === 0 && decision && (
-            <aside className="decision">
-              <h3>
-                {decision.title} <span>{decision.context}</span>
-              </h3>
-              <p>
-                {decision.text}
-                {decision.close}
-              </p>
-            </aside>
-          )}
-        </section>
-      ))}
+      <div id="zodiac-reading" tabIndex={-1}>
+        {chapters.map(({ heading, title, body, note, script, evidence }, i) => (
+          <section key={heading} className="analysis-section">
+            <div className="section-kicker">{heading}</div>
+            <h2>{title}</h2>
+            {i === 0 && <p className="premise">{premise}</p>}
+            <p>{body}</p>
+            {note && <p className="analysis-note">{note}</p>}
+            {script && (
+              <blockquote>
+                <span>可以这样说</span>
+                {script}
+              </blockquote>
+            )}
+            <details open={i === 0 || evidence.length === 1}>
+              <summary>
+                <BookOpen />
+                对照你的回答<span>{evidence.map((e) => '第 ' + e.number + ' 题').join(' · ')}</span>
+                <ChevronDown />
+              </summary>
+              {evidence.map((e) => (
+                <div className="fact" key={e.id}>
+                  <span>第 {e.number} 题</span>
+                  <p>{e.text}</p>
+                </div>
+              ))}
+            </details>
+            {i === 0 && decision && (
+              <aside className="decision">
+                <h3>
+                  {decision.title} <span>{decision.context}</span>
+                </h3>
+                <p>
+                  {decision.text}
+                  {decision.close}
+                </p>
+              </aside>
+            )}
+          </section>
+        ))}
+      </div>
+      <TypeReading mask={mask} />
+      <Preferences stats={stats} preferences={report.preferences} />
       <section className="panel experiment">
         <div className="section-kicker">
           <Check />
@@ -239,7 +245,7 @@ export function Combined({
           </div>
         )}
       </section>
-      <div className="buttons">
+      <div className="buttons" id="report-actions" tabIndex={-1}>
         <button
           className="btn primary"
           onClick={() => saveText(insightText(report), 'ORBIT-' + mask + '-' + name + '-综合报告')}
@@ -248,7 +254,7 @@ export function Combined({
           保存综合报告
         </button>
         <a href={'#report/' + s.time} className="btn">
-          查看四维得分
+          查看原始报告
         </a>
         <button className="plain" onClick={clear}>
           移除星座关联

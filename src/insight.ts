@@ -1,4 +1,6 @@
-import { axes, levels, score } from './questions.ts'
+import { axes, score } from './questions.ts'
+import { readAnswers, preferencesText, type Choice } from './preferences.ts'
+import { portraitText } from './profiles.ts'
 import { zodiac, elements } from './library.ts'
 import { lenses, type Probe, type Readings } from './lenses.ts'
 
@@ -187,13 +189,7 @@ const decisions: Record<string, string[]> = {
   ],
 }
 
-export interface Evidence {
-  id: string
-  number: number
-  strength: number
-  letter: string
-  axis: number
-  text: string
+export interface Evidence extends Choice {
   first: boolean
 }
 export interface Chapter {
@@ -243,10 +239,8 @@ function contrast(e: Evidence, stats: ReturnType<typeof score>['stats']) {
 export function analyse(level: number, answers: number[], signIndex: number) {
   const sign = zodiac[signIndex]
   if (!sign) throw new RangeError('无效的星座')
-  const { stats, mask } = score(level, answers)
+  const { stats, mask, preferences, rows, caution, flat, neutral } = readAnswers(level, answers)
   const lens = lenses[sign.en]
-  const flat = answers.every((v) => v === answers[0])
-  const neutral = answers.filter((v) => v === 3).length
   const outer = mask[0] + mask[3]
   const reflection =
     !flat && neutral <= answers.length / 2 && Object.hasOwn(lens.reflection, outer)
@@ -270,20 +264,6 @@ export function analyse(level: number, answers: number[], signIndex: number) {
             : '',
         }
       : undefined
-  const rows = levels[level].items.map(([id, right, leftText, rightText], i) => {
-    const answer = answers[i]
-    const axis = axes.findIndex((a) => a.pair.includes(right)),
-      pair = axes[axis].pair
-    const letter = answer === 3 ? 'X' : answer > 3 ? right : pair[1 - pair.indexOf(right)]
-    const text =
-      answer === 3
-        ? '“' + leftText + '”和“' + rightText + '”两者相当'
-        : (Math.abs(answer - 3) === 1 ? '较偏向' : '完全偏向') +
-          '“' +
-          (answer < 3 ? leftText : rightText) +
-          '”'
-    return { id, number: i + 1, strength: Math.abs(answer - 3), letter, axis, text, first: false }
-  })
   function evidence(probes: Probe[]) {
     return probes.map(([id, first]) => {
       const e = rows.find((r) => r.id === id)!
@@ -299,14 +279,6 @@ export function analyse(level: number, answers: number[], signIndex: number) {
         b.strength - a.strength,
     )
   const branch = (pair: Evidence[]) => (pair[0].first ? 0 : 2) + (pair[1].first ? 0 : 1)
-  const caution =
-    neutral === rows.length
-      ? '这份答卷每一题都选了中间项，无法区分四组偏好。下面只保留问题与观察方法，星座不会替你补出答案。'
-      : flat
-        ? '这份答卷从头到尾选了同一个位置。题目左右方向会变化，以下推测需要用真实经历核对。'
-        : neutral > rows.length / 2
-          ? '超过一半的回答选在中间，以下解读只涉及有明确选择的场景。'
-          : ''
   const focus: Chapter = {
     heading: sign.name + '的提问',
     title: lens.question,
@@ -364,11 +336,11 @@ export function analyse(level: number, answers: number[], signIndex: number) {
     (e) => !used.has(e.id) && e.strength && e.letter !== stats[e.axis].letter && !stats[e.axis].tie,
   )
   const standout = exceptions.sort((a, b) => {
-    const rank = (e: Evidence) =>
+    const rank = (e: Choice) =>
       e.strength * 30 + Math.abs(stats[e.axis].percent - 50) + (e.id.startsWith('C') ? 6 : 0)
     return rank(b) - rank(a)
   })[0]
-  function counterExample(e: Evidence) {
+  function counterExample(e: Choice) {
     const group = rows.filter((item) => item.axis === e.axis)
     const count = group.filter((item) => item.letter === e.letter).length
     const similar = group.filter((item) => item.letter === stats[e.axis].letter).length
@@ -403,7 +375,7 @@ export function analyse(level: number, answers: number[], signIndex: number) {
           '试着互换当事人的身份。给亲近的人建议和替团队定规则时，你愿意为同一种困难破例吗？',
           '把最近一次改期分成两种代价来看。自己重排时间和让别人等你，哪一项更容易促使你提前决定？',
         ][standout.axis],
-        evidence: [standout],
+        evidence: [{ ...standout, first: false }],
       }
     : undefined
   const chapters = [focus, job, relation]
@@ -413,6 +385,7 @@ export function analyse(level: number, answers: number[], signIndex: number) {
     element: elements[sign.element][0],
     mask,
     stats,
+    preferences,
     decision,
     reflection,
     caution,
@@ -458,6 +431,8 @@ export function insightText(report: Insight) {
         decision &&
         [decision.title, decision.context, decision.text, decision.close].filter(Boolean).join('\n'),
     ]),
+    portraitText(mask),
+    preferencesText(report.preferences),
     '这周做一次小实验',
     experiment,
     check,

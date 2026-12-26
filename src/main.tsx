@@ -25,6 +25,9 @@ import { axes, levels, score } from './questions'
 import { types, zodiac, elements } from './library'
 import { savePoster } from './poster'
 import './style.css'
+import { Portrait, Preferences, ReportGuide, TypeReading } from './Reading'
+import { portraitText } from './profiles'
+import { readAnswers, preferencesText } from './preferences'
 import { Birthday, Combined, Pairing, PickSign, saveText } from './Combined'
 
 const sourceURL = import.meta.env.VITE_REPO_URL || './orbit-source.zip'
@@ -445,23 +448,37 @@ function Zodiac({
     </div>
   )
 }
-function Portrait({ code }: { code: string }) {
-  const [name, summary, work, rel, grow] = types[code]
-  return (
-    <div className="prose">
-      <p>{summary}</p>
-      <h3>{name}的工作方式</h3>
-      <p>{work}</p>
-      <h3>与人相处</h3>
-      <p>{rel}</p>
-      <h3>可以试试</h3>
-      <p>{grow}</p>
-    </div>
-  )
-}
-function Library() {
+function Library({ id }: { id?: string }) {
   const [filter, set] = useState('全部'),
     [active, open] = useState('')
+  const code = id?.toUpperCase()
+  if (code && Object.hasOwn(types, code))
+    return (
+      <div className="wrap narrow inner guide-page">
+        <a className="plain back-library" href="#types">
+          <Undo2 />
+          返回人格图鉴
+        </a>
+        <section className="panel resultHero">
+          <Seal index={Object.keys(types).indexOf(code)} />
+          <Eyebrow>人格图鉴</Eyebrow>
+          <h1>{code}</h1>
+          <h2>{types[code][0]}</h2>
+        </section>
+        <section className="panel bio">
+          <Portrait code={code} full />
+        </section>
+        <div className="buttons">
+          <a className="btn primary" href="#home">
+            开始测试
+          </a>
+          <a className="btn" href="#types">
+            浏览全部类型
+          </a>
+        </div>
+        <p className="fine">这是供对照阅读的类型介绍。完成测试后，还能看到对自己逐题选择的解读。</p>
+      </div>
+    )
   const groups = ['全部', 'NT 分析家', 'NF 外交家', 'SJ 守护者', 'SP 探险家']
   return (
     <div className="wrap inner">
@@ -487,7 +504,7 @@ function Library() {
       </div>
       {active && (
         <Modal title={active + ' · ' + types[active][0]} close={() => open('')}>
-          <Portrait code={active} />
+          <Portrait code={active} inDialog />
         </Modal>
       )}
     </div>
@@ -653,7 +670,7 @@ function Quiz({
 }
 
 function download(session: Session) {
-  const { mask, stats } = score(session.level, session.answers)
+  const { mask, stats, preferences, caution } = readAnswers(session.level, session.answers)
   const content = [
     '星序 ORBIT　' + levels[session.level].title + '　' + mask,
     new Date(session.time).toLocaleDateString('zh-CN'),
@@ -670,16 +687,16 @@ function download(session: Session) {
         percent +
         '%',
     ),
-    ...(types[mask] || ['X 表示该维度两侧持平。']),
+    caution,
+    portraitText(mask),
+    preferencesText(preferences),
     '独立自测，仅供参考。',
   ]
-  saveText(content.join('\n\n'), 'ORBIT-' + mask)
+  saveText(content.filter(Boolean).join('\n\n'), 'ORBIT-' + mask)
 }
 function Report({ s, extend, pickSign }: { s: Session; extend: () => void; pickSign: () => void }) {
-  const { stats, mask } = score(s.level, s.answers)
-  const [compare, pick] = useState('')
+  const { stats, mask, preferences, caution } = readAnswers(s.level, s.answers)
   const [error, setError] = useState(false)
-  const matches = Object.keys(types).filter((t) => [...mask].every((v, i) => v === 'X' || v === t[i]))
   return (
     <div className="wrap narrow inner">
       <section className="panel resultHero">
@@ -691,32 +708,10 @@ function Report({ s, extend, pickSign }: { s: Session; extend: () => void; pickS
         <h2>{types[mask]?.[0] || '有些偏好还不明显'}</h2>
       </section>
       <Pairing time={s.time} sign={s.sign} pick={pickSign} />
-      <h2 className="section-title">四维偏好</h2>
-      <div className="panel metrics">
-        {stats.map(({ percent, tie, index }, i) => {
-          const a = axes[i]
-          return (
-            <div key={a.pair}>
-              <div className="row">
-                <b className={index === 0 && !tie ? 'gold' : ''}>
-                  {a.pair[0]} {a.labels[0]}　{100 - percent}%
-                </b>
-                <small>{a.name}</small>
-                <b className={index === 1 && !tie ? 'gold' : ''}>
-                  {percent}%　{a.labels[1]} {a.pair[1]}
-                </b>
-              </div>
-              <div className="meter">
-                <i style={{ left: percent + '%' }} />
-              </div>
-              <p>
-                {tie ? '本次两端得分相同，暂用 X 表示。可以回想自己在放松时更习惯哪一端。' : a.notes[index]}
-              </p>
-            </div>
-          )
-        })}
-        <div className="fine">百分比描述本次作答的位置，不能用来衡量能力。越靠近中间，两边的偏好越接近。</div>
-      </div>
+      <ReportGuide finalTier={s.level === 2} />
+      {caution && <p className="fine">{caution}</p>}
+      <TypeReading mask={mask} />
+      <Preferences preferences={preferences} stats={stats} />
       {s.level === 2 && (
         <section className="panel scenarios">
           <h2>换个场景，会有变化吗？</h2>
@@ -738,28 +733,7 @@ function Report({ s, extend, pickSign }: { s: Session; extend: () => void; pickS
           })}
         </section>
       )}
-      <section className="panel bio">
-        {types[mask] ? (
-          <>
-            <h2>关于{types[mask][0]}</h2>
-            <Portrait code={mask} />
-          </>
-        ) : (
-          <>
-            <h2>和你的选择相符的类型</h2>
-            <p>X 表示两侧得分相同。点开下方类型，对照自己的真实经历。</p>
-            <div className="filters">
-              {matches.map((t) => (
-                <button key={t} aria-pressed={compare === t} onClick={() => pick(t)}>
-                  {t} {types[t][0]}
-                </button>
-              ))}
-            </div>
-            {compare && <Portrait code={compare} />}
-          </>
-        )}
-      </section>
-      <div className="buttons">
+      <div className="buttons" id="report-actions" tabIndex={-1}>
         {s.level < 2 && (
           <button onClick={extend} className="btn primary">
             <Layers />
@@ -938,7 +912,7 @@ function App() {
         ) : page === 'zodiac' ? (
           <Zodiac id={id} latest={data.history[0]} combine={combine} />
         ) : page === 'types' ? (
-          <Library />
+          <Library id={id} />
         ) : page === 'history' ? (
           <div className="wrap narrow inner">
             <Eyebrow>MY RECORDS</Eyebrow>
