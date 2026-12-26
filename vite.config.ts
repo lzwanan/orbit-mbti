@@ -28,7 +28,7 @@ const files = [
   '.github/workflows/pages.yml',
 ]
 function archive() {
-  return zipSync(Object.fromEntries(files.map((file) => ['orbit/' + file, readFileSync(file)])), { level: 6 })
+  return zipSync(Object.fromEntries(files.map((file) => ['orbit-mbti/' + file, readFileSync(file)])), { level: 6 })
 }
 export default defineConfig({
   base: './',
