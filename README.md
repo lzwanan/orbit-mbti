@@ -1,6 +1,6 @@
 # 星序 ORBIT
 
-[在线体验](https://orbit-mbti.gallantantelope64.chatgpt.site/) · [人格图鉴](https://orbit-mbti.gallantantelope64.chatgpt.site/#types) · [星座解析](https://orbit-mbti.gallantantelope64.chatgpt.site/#zodiac)
+[在线测试](https://lzwanan.github.io/orbit-mbti/) · [人格图鉴](https://lzwanan.github.io/orbit-mbti/#types) · [星座解析](https://lzwanan.github.io/orbit-mbti/#zodiac) · [备用站点](https://orbit-mbti.gallantantelope64.chatgpt.site/)
 
 星序 ORBIT（`orbit-mbti`）提供中文荣格四维人格自测和生日星座解析。使用 React、TypeScript 和 Vite 开发，构建后可部署到静态托管服务。
 
