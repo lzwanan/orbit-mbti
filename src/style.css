@@ -956,7 +956,7 @@ html:has(dialog[open]) {
 .test-body h2 {
   font-size: clamp(1.25rem, 2.4vw, 1.85rem);
 }
-.question {
+.endpoints button span {
   animation: slide 0.33s var(--smooth);
 }
 .reverse {
@@ -979,7 +979,7 @@ html:has(dialog[open]) {
   justify-items: center;
   margin: 36px 0 42px;
 }
-.endpoints > div {
+.endpoints > button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1604,7 +1604,7 @@ html:has(dialog[open]) {
   .endpoints .star {
     width: 13px;
   }
-  .endpoints > div {
+  .endpoints > button {
     font-size: 1.08rem;
     min-height: 182px;
     padding: 12px;
@@ -1706,7 +1706,7 @@ html:has(dialog[open]) {
   .choice small {
     font-size: 0.76rem;
   }
-  .endpoints > div {
+  .endpoints > button {
     padding: 10px;
     font-size: 1rem;
   }
@@ -1773,5 +1773,39 @@ html:has(dialog[open]) {
     display: block;
     float: none;
     margin-top: 5px;
+  }
+}
+
+.instruction {
+  margin-top: 9px;
+  font-size: 0.94rem;
+}
+.endpoints > button {
+  transition:
+    border-color 0.22s,
+    background 0.22s;
+}
+.endpoints > button[aria-pressed='true'] {
+  background: #292115;
+  border-color: #edc285;
+}
+@media (hover: hover) {
+  .endpoints > button:hover {
+    border-color: #edc285;
+  }
+}
+@media (max-width: 760px) {
+  .instruction {
+    font-size: 0.85rem;
+  }
+  .endpoints {
+    margin: 18px 0;
+  }
+}
+@media (min-width: 1201px) and (max-width: 1370px) {
+  .level .form {
+    right: -2%;
+    translate: 0 -60%;
+    width: 46%;
   }
 }

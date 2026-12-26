@@ -587,17 +587,22 @@ function Quiz({
       </div>
       <div className="test-body">
         <h2>哪一边更像平常的你？</h2>
-        <div key={index} className={'question ' + (reverse ? 'reverse' : '')} aria-live="polite">
+        <p className="instruction">点选描述，或用下方五档表示倾向程度。</p>
+        <div className="question" aria-live="polite">
           <div className="endpoints">
-            <div>
-              <small>左侧</small>
-              {left}
-            </div>
+            <button type="button" onClick={() => select(1)} aria-pressed={(picked || answers[index]) === 1}>
+              <small>左侧 · 1</small>
+              <span key={index} className={reverse ? 'reverse' : ''}>
+                {left}
+              </span>
+            </button>
             <Star />
-            <div>
-              <small>右侧</small>
-              {right}
-            </div>
+            <button type="button" onClick={() => select(5)} aria-pressed={(picked || answers[index]) === 5}>
+              <small>右侧 · 5</small>
+              <span key={index} className={reverse ? 'reverse' : ''}>
+                {right}
+              </span>
+            </button>
           </div>
         </div>
         <div className="choices">

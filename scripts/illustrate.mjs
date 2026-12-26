@@ -8,9 +8,9 @@ function random() {
   seed = (seed * 16807) % 2147483647
   return seed / 2147483647
 }
-const canvas = createCanvas(1900, 1200),
+const canvas = createCanvas(1520, 960),
   c = canvas.getContext('2d')
-c.scale(2.5, 2.5)
+c.scale(2, 2)
 c.translate(380, 240)
 const gold = '#ffd491',
   pale = '#fff0cb'
@@ -222,4 +222,14 @@ for (const [r, t, s] of [
   arc(x, y, s, 0.5, 0.9)
 }
 star(-99, -94, 12)
-writeFileSync('public/saturn.webp', canvas.toBuffer('image/webp', 96))
+// Flatten the fine stippling over the page color, preserving a feathered boundary.
+// A smooth alpha channel is considerably smaller than hundreds of thousands of dots.
+c.globalCompositeOperation = 'destination-over'
+c.globalAlpha = 1
+c.scale(1.55, 1)
+const paper = c.createRadialGradient(0, 0, 170, 0, 0, 239)
+paper.addColorStop(0, '#0b0c0e')
+paper.addColorStop(1, '#0b0c0e00')
+c.fillStyle = paper
+c.fillRect(-250, -240, 500, 480)
+writeFileSync('public/saturn.webp', canvas.toBuffer('image/webp', 84))

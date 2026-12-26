@@ -1,5 +1,7 @@
 # 星序 ORBIT
 
+[在线体验](https://orbit-mbti.gallantantelope64.chatgpt.site/) · [人格图鉴](https://orbit-mbti.gallantantelope64.chatgpt.site/#types) · [星座解析](https://orbit-mbti.gallantantelope64.chatgpt.site/#zodiac)
+
 一个中文荣格四维人格自测与生日星座网站。React、TypeScript 和 Vite 实现，部署时只需静态文件。
 
 ![用代码绘制的星序星球](public/saturn.webp)
